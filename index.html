@@ -1382,6 +1382,29 @@
       "365": "Бог приходит жить с людьми: река, древо жизни и лицо, которое больше не скрыто."
     };
 
+    function fixPs(ref) {
+  const m = ref.match(/^Пс (\d+):(\d+)(?:-(\d+))?$/);
+  if (!m) return ref;
+  const n = +m[1], v1 = +m[2], v2 = m[3] ? +m[3] : v1;
+  let s;
+  if (n <= 9) s = n;
+  else if (n === 10) s = 9;
+  else if (n === 116) s = v1 <= 9 ? 114 : 115;
+  else if (n === 118 && v2 > 29) s = 118;
+  else if (n === 114 || n === 115) s = 113;
+  else if (n === 147) s = v1 <= 11 ? 146 : 147;
+  else if (n >= 148) s = n;
+  else s = n - 1;
+  return ref.replace(/^Пс \d+/, 'Пс ' + s);
+}
+RAW_PLAN.forEach(d => { d.r = d.r.map(fixPs); });
+
+// Дни 10–12 задаём вручную
+const day = n => RAW_PLAN.find(x => x.d === n);
+day(10).r = ["Быт 5:18-32", "Пс 9:21-39", "Мф 5:21-30"];
+day(11).r = ["Быт 6:1-12", "Пс 10:1-7", "Мф 5:31-42"];
+day(12).r = ["Быт 6:13-22", "Пс 11:1-9", "Мф 5:43-48", "Мф 6:1-6"];
+
     
     const PLAN = RAW_PLAN.map(day => ({
       ...day,
