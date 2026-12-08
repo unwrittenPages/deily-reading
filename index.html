@@ -483,6 +483,14 @@
       scroll-behavior: smooth;
       overflow-anchor: none;
     }
+
+   .note-key-takeaway-label {
+  display: inline-block;
+  font-style: normal;
+  font-weight: 600;
+  color: hsl(33, 52%, 40%);
+  letter-spacing: 0.01em;
+}
   </style>
 </head>
 <body>
@@ -535,6 +543,37 @@
         serverTimestamp: firestoreSdk.serverTimestamp
       };
     })();
+
+    {day.note && (() => {
+  const marker = 'Самый важный вывод:';
+  const idx = day.note.indexOf(marker);
+  const baseClass = 'mt-4 font-display text-[15px] italic leading-[1.8] text-muted-foreground sm:text-[17px]';
+
+  if (idx === -1) {
+    return (
+      <div className="mt-6">
+        <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
+        <p className={`${baseClass} whitespace-pre-line`}>{day.note}</p>
+      </div>
+    );
+  }
+
+  const mainText = day.note.slice(0, idx).trimEnd();
+  const afterColon = day.note.slice(idx + marker.length).trim();
+
+  return (
+    <div className="mt-6">
+      <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
+      <p className={`${baseClass} whitespace-pre-line`}>{mainText}</p>
+      <div className="mt-5 rounded-xl border border-border/70 bg-secondary/40 px-4 py-3.5 sm:px-5">
+        <div className="note-key-takeaway-label">Самый важный вывод</div>
+        <p className="mt-1.5 font-display text-[15px] italic leading-[1.75] text-foreground/90 sm:text-[16px]">
+          {afterColon}
+        </p>
+      </div>
+    </div>
+  );
+})()}
   </script>
 
   <script type="text/babel">
