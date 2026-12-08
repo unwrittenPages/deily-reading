@@ -620,36 +620,7 @@
       'Откр': { name: 'Откровение', testament: 'НЗ', chapters: 22 },
     };
 
-    {day.note && (() => {
-  const marker = 'Самый важный вывод:';
-  const idx = day.note.indexOf(marker);
-  const baseClass = 'mt-4 font-display text-[15px] italic leading-[1.8] text-muted-foreground sm:text-[17px]';
-
-  if (idx === -1) {
-    return (
-      <div className="mt-6">
-        <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
-        <p className={baseClass}>{day.note}</p>
-      </div>
-    );
-  }
-
-  const mainText = day.note.slice(0, idx).trimEnd();
-  const afterColon = day.note.slice(idx + marker.length).trim();
-
-  return (
-    <div className="mt-6">
-      <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
-      <p className={baseClass}>{mainText}</p>
-      <div className="mt-5 rounded-xl border border-border/70 bg-secondary/40 px-4 py-3.5 sm:px-5">
-        <div className="note-key-takeaway-label">Главный вывод</div>
-        <p className="mt-1.5 font-display text-[15px] italic leading-[1.75] text-foreground/90 sm:text-[16px]">
-          {afterColon}
-        </p>
-      </div>
-    </div>
-  );
-})()}
+ 
 
     function parseRef(ref) {
       const spaceIndex = ref.lastIndexOf(' ');
@@ -1686,71 +1657,93 @@ function AppHeader({ currentTab, setTab, authReady, authUser, syncStatus, onSign
       );
     }
 
-   function DayCard({ day, readings, read, onToggle, pending }) {
-      return (
-        <article className="rounded-[1.4rem] border border-border/80 bg-card p-6 shadow-sm sm:p-9">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
-              День {day.d} · Неделя {Math.ceil(day.d / 7)}
-            </p>
-            <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              {readings.reduce((sum, r) => sum + r.count, 0)} глав
-            </span>
-          </div>
+function DayCard({ day, readings, read, onToggle, pending }) {
+  return (
+    <article className="rounded-[1.4rem] border border-border/80 bg-card p-6 shadow-sm sm:p-9">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
+          День {day.d} · Неделя {Math.ceil(day.d / 7)}
+        </p>
+        <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          {readings.reduce((sum, r) => sum + r.count, 0)} глав
+        </span>
+      </div>
 
-          <h2 className="mt-4 font-display text-[clamp(1.7rem,1.2rem+1.5vw,2.5rem)] leading-[1.15] tracking-title text-foreground text-balance">
-            {day.t}
-          </h2>
+      <h2 className="mt-4 font-display text-[clamp(1.7rem,1.2rem+1.5vw,2.5rem)] leading-[1.15] tracking-title text-foreground text-balance">
+        {day.t}
+      </h2>
 
-          {day.note && (
+      {day.note && (() => {
+        const marker = 'Самый важный вывод:';
+        const idx = day.note.indexOf(marker);
+        const baseClass = 'mt-4 font-display text-[15px] italic leading-[1.8] text-muted-foreground sm:text-[17px]';
+
+        if (idx === -1) {
+          return (
             <div className="mt-6">
               <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
-              <p className="mt-4 font-display text-[15px] italic leading-[1.8] text-muted-foreground sm:text-[17px]">
-                {day.note}
+              <p className={baseClass}>{day.note}</p>
+            </div>
+          );
+        }
+
+        const mainText = day.note.slice(0, idx).trimEnd();
+        const afterColon = day.note.slice(idx + marker.length).trim();
+
+        return (
+          <div className="mt-6">
+            <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
+            <p className={baseClass}>{mainText}</p>
+            <div className="mt-5 rounded-xl border border-border/70 bg-secondary/40 px-4 py-3.5 sm:px-5">
+              <div className="note-key-takeaway-label">Главный вывод</div>
+              <p className="mt-1.5 font-display text-[15px] italic leading-[1.75] text-foreground/90 sm:text-[16px]">
+                {afterColon}
               </p>
             </div>
-          )}
+          </div>
+        );
+      })()}
 
-          <ul className="mt-8 divide-y divide-border/70 border-y border-border/70">
-            {readings.map((reading, index) => (
-              <li key={reading.label} className="flex items-center justify-between gap-4 py-3.5 px-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground/70">{index + 1}</span>
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {/* Встроенная иконка книги SVG */}
-                    <svg className="w-4 h-4 shrink-0 text-[hsl(33,40%,48%)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                      <path d="M8 6h9" />
-                      <path d="M8 10h9" />
-                      <path d="M8 14h9" />
-                    </svg>
-                    <span className="font-display text-lg text-foreground truncate">{reading.name}</span>
-                  </div>
-                </div>
-                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{reading.chapters}</span>
-              </li>
-            ))}
-          </ul>
+      <ul className="mt-8 divide-y divide-border/70 border-y border-border/70">
+        {readings.map((reading, index) => (
+          <li key={reading.label} className="flex items-center justify-between gap-4 py-3.5 px-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground/70">{index + 1}</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                {/* Встроенная иконка книги SVG */}
+                <svg className="w-4 h-4 shrink-0 text-[hsl(33,40%,48%)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  <path d="M8 6h9" />
+                  <path d="M8 10h9" />
+                  <path d="M8 14h9" />
+                </svg>
+                <span className="font-display text-lg text-foreground truncate">{reading.name}</span>
+              </div>
+            </div>
+            <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{reading.chapters}</span>
+          </li>
+        ))}
+      </ul>
 
-          <button
-            type="button"
-            onClick={onToggle}
-            disabled={pending}
-            className={`mt-7 inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full border text-sm font-medium transition-all duration-300 disabled:opacity-60 sm:w-auto sm:px-6 cursor-pointer ${
-              read
-                ? 'border-transparent bg-[hsl(33,52%,40%)] text-white hover:opacity-90'
-                : 'border-foreground/25 bg-transparent text-foreground hover:border-foreground/60 hover:bg-secondary/60'
-            }`}
-          >
-            <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${read ? 'border-white/70 bg-white/20' : 'border-foreground/30'}`}>
-              {read && <span className="text-xs font-bold">✓</span>}
-            </span>
-            {read ? 'Прочитано' : 'Отметить прочитанным'}
-          </button>
-        </article>
-      );
-    }
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={pending}
+        className={`mt-7 inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full border text-sm font-medium transition-all duration-300 disabled:opacity-60 sm:w-auto sm:px-6 cursor-pointer ${
+          read
+            ? 'border-transparent bg-[hsl(33,52%,40%)] text-white hover:opacity-90'
+            : 'border-foreground/25 bg-transparent text-foreground hover:border-foreground/60 hover:bg-secondary/60'
+        }`}
+      >
+        <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${read ? 'border-white/70 bg-white/20' : 'border-foreground/30'}`}>
+          {read && <span className="text-xs font-bold">✓</span>}
+        </span>
+        {read ? 'Прочитано' : 'Отметить прочитанным'}
+      </button>
+    </article>
+  );
+}
 
     // --- ОСНОВНОЕ ПРИЛОЖЕНИЕ ---
    function App() {
