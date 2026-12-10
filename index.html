@@ -513,6 +513,10 @@
    .text-foreground {
     color: hsl(28deg 18.71% 30.06%) !important;
    }
+
+   .note-indent {
+  text-indent: 1.5em;
+}
   </style>
 </head>
 <body>
@@ -1693,24 +1697,36 @@ function AppHeader({ currentTab, setTab, authReady, authUser, syncStatus, onSign
         </div>
       );
     }
-   function renderFormattedText(text) {
+function renderFormattedText(text, withIndent = false) {
   if (!text) return null;
   const normalized = text.replace(/<br\s*\/?>/gi, '\n');
-  const tokens = normalized.split(/(\*\*.*?\*\*|\n)/g);
+  const paragraphs = normalized.split('\n');
 
-  return tokens.map((token, idx) => {
-    if (!token) return null;
-    if (token === '\n') {
-      return <br key={idx} />;
+  return paragraphs.map((para, pIdx) => {
+    const parts = para.split(/(\*\*.*?\*\*)/g);
+    const content = parts.map((part, idx) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return (
+          <strong key={idx} className="font-semibold text-foreground not-italic">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+
+    if (paragraphs.length === 1) {
+      return <React.Fragment key={pIdx}>{content}</React.Fragment>;
     }
-    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold text-foreground not-italic">
-          {token.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <React.Fragment key={idx}>{token}</React.Fragment>;
+
+    return (
+      <span
+        key={pIdx}
+        className={`block ${withIndent && pIdx > 0 ? 'note-indent mt-2.5' : pIdx > 0 ? 'mt-2' : ''}`}
+      >
+        {content}
+      </span>
+    );
   });
 }
 
