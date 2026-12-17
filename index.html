@@ -2549,13 +2549,7 @@ function DayCard({ day, readings, read, onToggle, pending }) {
             <div className="flex items-center gap-1.5">
   <button
     type="button"
-    onClick={() => {
-      setSelectedDayNum(prev => {
-        const next = Math.max(1, prev - 1);
-        if (next !== prev) triggerDayTurn('left');
-        return next;
-      });
-    }}
+        onClick={() => goToDay(currentDayObj.d - 1)}
     disabled={currentDayObj.d === 1}
     aria-label="Предыдущий день"
     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border p-0 text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-40 cursor-pointer"
@@ -2587,13 +2581,7 @@ function DayCard({ day, readings, read, onToggle, pending }) {
   )}
   <button
     type="button"
-    onClick={() => {
-      setSelectedDayNum(prev => {
-        const next = Math.min(TOTAL_DAYS, prev + 1);
-        if (next !== prev) triggerDayTurn('right');
-        return next;
-      });
-    }}
+        onClick={() => goToDay(currentDayObj.d + 1)}
     disabled={currentDayObj.d === TOTAL_DAYS}
     aria-label="Следующий день"
     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border p-0 text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-40 cursor-pointer"
