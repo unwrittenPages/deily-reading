@@ -537,6 +537,13 @@
 .note-list li {
   margin-top: 0.45rem;
 }
+.note-paragraph {
+  text-indent: 1.5em;
+  margin-top: 0.75rem;
+}
+.note-paragraph:first-child {
+  margin-top: 0;
+}
 
   </style>
 </head>
@@ -1747,15 +1754,29 @@ function renderInlineFormatting(str) {
 function renderFormattedText(text, withIndent = false) {
   if (!text) return null;
   const normalized = text.replace(/<br\s*\/?>/gi, '\n');
-  const blocks = normalized.split(/\n\s*\n/);
+  const rawBlocks = normalized.split(/\n\s*\n/);
+
+  const blocks = [];
+  for (const rawBlock of rawBlocks) {
+    const lines = rawBlock.split('\n').map(l => l.trim()).filter(Boolean);
+    if (!lines.length) continue;
+
+    const isQuote = lines.every(l => l.startsWith('> '));
+    const isList = lines.every(l => /^[-*]\s+/.test(l));
+
+    if (isQuote || isList || !withIndent) {
+      blocks.push({ type: isQuote ? 'quote' : isList ? 'list' : 'p', lines });
+    } else {
+      // Каждый одиночный \n превращаем в отдельный абзац с красной строкой
+      for (const line of lines) {
+        blocks.push({ type: 'p', lines: [line] });
+      }
+    }
+  }
 
   return blocks.map((block, bIdx) => {
-    const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-    if (!lines.length) return null;
-
-    // Цитата: строки начинаются с "> "
-    if (lines.every(l => l.startsWith('> '))) {
-      const quoteContent = lines.map(l => l.slice(2)).join(' ');
+    if (block.type === 'quote') {
+      const quoteContent = block.lines.map(l => l.slice(2)).join(' ');
       return (
         <blockquote key={bIdx} className="note-quote">
           {renderInlineFormatting(quoteContent)}
@@ -1763,24 +1784,22 @@ function renderFormattedText(text, withIndent = false) {
       );
     }
 
-    // Маркированный список: строки начинаются с "- " или "* "
-    if (lines.every(l => /^[-*]\s+/.test(l))) {
+    if (block.type === 'list') {
       return (
         <ul key={bIdx} className="note-list">
-          {lines.map((l, i) => (
+          {block.lines.map((l, i) => (
             <li key={i}>{renderInlineFormatting(l.replace(/^[-*]\s+/, ''))}</li>
           ))}
         </ul>
       );
     }
 
-    // Обычный абзац (или несколько строк внутри абзаца)
     return (
       <p
         key={bIdx}
-        className={`${withIndent ? 'note-indent' : ''} ${bIdx > 0 ? 'mt-3' : ''}`}
+        className={`${withIndent ? 'note-paragraph' : bIdx > 0 ? 'mt-3' : ''}`}
       >
-        {lines.map((line, lIdx) => (
+        {block.lines.map((line, lIdx) => (
           <React.Fragment key={lIdx}>
             {lIdx > 0 && <br />}
             {renderInlineFormatting(line)}
@@ -1790,6 +1809,7 @@ function renderFormattedText(text, withIndent = false) {
     );
   });
 }
+
 
 
 function DayCard({ day, readings, read, onToggle, pending }) {
