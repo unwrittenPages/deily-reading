@@ -2056,7 +2056,13 @@ function SelectionFormatToolbar({ toolbar, onFormat, onCopy }) {
   return (
     <div
       className="format-toolbar"
-      style={{ top: `${toolbar.top}px`, left: `${toolbar.left}px` }}
+     style={{
+        top: `${toolbar.top}px`,
+        left: `${toolbar.left}px`,
+        transform: toolbar.flipDown
+          ? 'translate(-50%, 8px)'
+          : 'translate(-50%, calc(-100% - 10px))',
+      }}
       onMouseDown={(e) => e.preventDefault()}
       role="toolbar"
       aria-label="Форматирование выделенного текста"
@@ -2096,7 +2102,7 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
     setToolbar(null);
   }, [day.d]);
 
-  const updateToolbar = useCallback(() => {
+    const updateToolbar = useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !sel.toString().trim()) {
       return setToolbar(null);
@@ -2107,13 +2113,31 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
       : range.commonAncestorContainer.parentElement;
     if (!el?.closest?.('[data-editable-note="true"]')) return setToolbar(null);
 
-    const r = range.getBoundingClientRect();
+    const rects = range.getClientRects();
+    const r = rects.length ? rects[0] : range.getBoundingClientRect();
+    if (!r || (r.width === 0 && r.height === 0)) return setToolbar(null);
+
+    const pad = 16;
+    const halfW = 145;
+    const rawLeft = r.left + r.width / 2;
+    const left = Math.max(halfW + pad, Math.min(window.innerWidth - halfW - pad, rawLeft));
+    const top = r.top < 110 ? r.bottom + 44 : r.top; // если у верхнего края — уводим вниз
+
     setToolbar({
-      top: Math.max(68, r.top),
-      left: Math.max(120, Math.min(window.innerWidth - 120, r.left + r.width / 2)),
+      top,
+      left,
       text: sel.toString().trim(),
+      flipDown: r.top < 110,
     });
   }, []);
+
+  useEffect(() => {
+    if (!toolbar) return;
+    const hide = () => setToolbar(null);
+    window.addEventListener('scroll', hide, { passive: true });
+    return () => window.removeEventListener('scroll', hide);
+  }, [toolbar]);
+
 
   const onFormat = useCallback((type) => {
     const html = applyFormatToSelection(type);
