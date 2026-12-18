@@ -2335,28 +2335,28 @@ const handleSaveNoteHtml = useCallback((dayNum, html) => {
   });
 }, []);
 
-     const handleTouchStart = useCallback((e) => {
-  const sel = window.getSelection();
-  if (sel && !sel.isCollapsed) return; // не свайпаем, пока активно выделение
-  if (!e.touches || e.touches.length !== 1) return;
+
 
 
       const SWIPE_THRESHOLD = 72;
       const MAX_VISUAL_OFFSET = 110;
 
-      const handleTouchStart = useCallback((e) => {
-        if (!e.touches || e.touches.length !== 1) return;
-        const touch = e.touches[0];
-        swipeRef.current = {
-          tracking: true,
-          lockedAxis: null,
-          startX: touch.clientX,
-          startY: touch.clientY,
-          dx: 0,
-          dir: null,
-          ready: false,
-        };
-      }, []);
+     const handleTouchStart = useCallback((e) => {
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return; // не свайпаем, пока активно выделение
+  if (!e.touches || e.touches.length !== 1) return;
+  const touch = e.touches[0];
+  swipeRef.current = {
+    tracking: true,
+    lockedAxis: null,
+    startX: touch.clientX,
+    startY: touch.clientY,
+    dx: 0,
+    dir: null,
+    ready: false,
+  };
+}, []);
+
 
       const handleTouchMove = useCallback((e) => {
         const s = swipeRef.current;
@@ -2940,12 +2940,15 @@ const handleSaveNoteHtml = useCallback((dayNum, html) => {
                     </div>
                   )}
 
-                  <DayCard
+                                    <DayCard
                     day={currentDayObj}
                     readings={readingsOf(currentDayObj)}
                     read={isRead(currentDayObj.d)}
                     onToggle={() => toggleDay(currentDayObj)}
+                    customNoteHtml={customNotes}
+                    onSaveNoteHtml={handleSaveNoteHtml}
                   />
+
 
                   <aside className="space-y-8">
                     <ProgressPanel
