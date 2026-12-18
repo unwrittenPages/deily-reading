@@ -2294,6 +2294,11 @@ const handleSaveNoteHtml = useCallback((dayNum, html) => {
   });
 }, []);
 
+     const handleTouchStart = useCallback((e) => {
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return; // не свайпаем, пока активно выделение
+  if (!e.touches || e.touches.length !== 1) return;
+
 
       const SWIPE_THRESHOLD = 72;
       const MAX_VISUAL_OFFSET = 110;
