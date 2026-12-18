@@ -584,17 +584,18 @@
 .format-toolbar {
   position: fixed;
   z-index: 60;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   padding: 0.3rem;
   border-radius: 9999px;
-  border: 1px solid hsl(34, 20%, 80%);
-  background-color: hsl(40, 44%, 98.5% / 0.96);
-  box-shadow: 0 12px 30px -10px rgba(42, 31, 19, 0.28);
-  backdrop-filter: blur(10px);
+  border: 1px solid hsl(34, 20%, 78%);
+  background-color: hsl(40, 44%, 98.5%);
+  box-shadow: 0 14px 32px -10px rgba(42, 31, 19, 0.32);
   transform: translate(-50%, calc(-100% - 10px));
 }
+
 
 .format-toolbar button {
   display: inline-flex;
