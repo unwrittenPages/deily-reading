@@ -1949,67 +1949,107 @@ function renderFormattedText(text, withIndent = false) {
 }
 
 
-    function applyFormatToSelection(formatType) {
+function unwrapTagPreservingSelection(range, tagNames) {
+  const root = range.commonAncestorContainer.nodeType === 1
+    ? range.commonAncestorContainer
+    : range.commonAncestorContainer.parentElement;
+  const editable = root?.closest?.('[data-editable-note="true"]');
+  if (!editable) return null;
+
+  // Снимаем теги внутри диапазона
+  const frag = range.extractContents();
+  const walker = document.createTreeWalker(frag, NodeFilter.SHOW_ELEMENT);
+  const inner = [];
+  while (walker.nextNode()) {
+    if (tagNames.includes(walker.currentNode.tagName)) inner.push(walker.currentNode);
+  }
+  inner.forEach((el) => el.replaceWith(...el.childNodes));
+  range.insertNode(frag);
+
+  // Снимаем теги, которые оборачивают выделение снаружи (разбиваем на левую/правую части)
+  let cur = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+  while (cur && cur !== editable) {
+    const parent = cur.parentElement;
+    if (tagNames.includes(cur.tagName)) {
+      const afterRange = document.createRange();
+      afterRange.setStart(range.endContainer, range.endOffset);
+      afterRange.setEndAfter(cur);
+      const afterFrag = afterRange.extractContents();
+
+      const beforeRange = document.createRange();
+      beforeRange.setStartBefore(cur);
+      beforeRange.setEnd(range.startContainer, range.startOffset);
+      const beforeFrag = beforeRange.extractContents();
+
+      const midText = cur.textContent || '';
+      const midNode = document.createTextNode(midText);
+
+      const fragOut = document.createDocumentFragment();
+      if (beforeFrag.textContent) {
+        const leftClone = cur.cloneNode(false);
+        leftClone.appendChild(beforeFrag);
+        fragOut.appendChild(leftClone);
+      }
+      fragOut.appendChild(midNode);
+      if (afterFrag.textContent) {
+        const rightClone = cur.cloneNode(false);
+        rightClone.appendChild(afterFrag);
+        fragOut.appendChild(rightClone);
+      }
+      cur.replaceWith(fragOut);
+    }
+    cur = parent;
+  }
+
+  editable.normalize();
+  window.getSelection()?.removeAllRanges();
+  return editable.innerHTML;
+}
+
+function applyFormatToSelection(formatType) {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-
   const range = sel.getRangeAt(0);
-  const container =
-    range.commonAncestorContainer.nodeType === 1
-      ? range.commonAncestorContainer
-      : range.commonAncestorContainer.parentElement;
+  const el = range.commonAncestorContainer.nodeType === 1
+    ? range.commonAncestorContainer
+    : range.commonAncestorContainer.parentElement;
+  const editable = el?.closest?.('[data-editable-note="true"]');
+  if (!editable) return null;
 
-  const editableRoot = container?.closest?.('[data-editable-note="true"]');
-  if (!editableRoot) return null;
+  const map = {
+    bold: ['STRONG', 'B', 'strong'],
+    italic: ['EM', 'I', 'em'],
+    underline: ['U', 'u'],
+    marker: ['MARK', 'mark'],
+    clear: ['STRONG', 'B', 'EM', 'I', 'U', 'MARK'],
+  };
+  const tags = map[formatType];
+  if (!tags) return null;
 
   if (formatType === 'clear') {
-    const fragment = range.extractContents();
-    const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_ELEMENT);
-    const toUnwrap = [];
-    while (walker.nextNode()) {
-      const el = walker.currentNode;
-      if (['STRONG', 'B', 'EM', 'I', 'U', 'MARK'].includes(el.tagName)) {
-        toUnwrap.push(el);
-      }
-    }
-    toUnwrap.forEach((el) => {
-      const parent = el.parentNode;
-      while (el.firstChild) parent.insertBefore(el.firstChild, el);
-      parent.removeChild(el);
-    });
-    range.insertNode(fragment);
-    editableRoot.normalize();
-    sel.removeAllRanges();
-    return editableRoot.innerHTML;
+    return unwrapTagPreservingSelection(range, tags);
   }
 
-  const tagMap = {
-    bold: 'strong',
-    italic: 'em',
-    underline: 'u',
-    marker: 'mark',
-  };
-  const tagName = tagMap[formatType];
-  if (!tagName) return null;
-
-  const wrapper = document.createElement(tagName);
-  if (formatType === 'marker') {
-    wrapper.className = 'note-marker';
+  // Если выделение уже внутри этого тега — снимаем его (toggle)
+  const existing = el.closest(tags.slice(-1)[0]);
+  if (existing && editable.contains(existing)) {
+    return unwrapTagPreservingSelection(range, tags);
   }
 
+  const wrapper = document.createElement(tags.slice(-1)[0]);
+  if (formatType === 'marker') wrapper.className = 'note-marker';
   try {
     range.surroundContents(wrapper);
   } catch {
-    // Если выделение пересекает границы нескольких абзацев/элементов
-    const fragment = range.extractContents();
-    wrapper.appendChild(fragment);
+    const frag = range.extractContents();
+    wrapper.appendChild(frag);
     range.insertNode(wrapper);
   }
-
-  editableRoot.normalize();
+  editable.normalize();
   sel.removeAllRanges();
-  return editableRoot.innerHTML;
+  return editable.innerHTML;
 }
+
 
 function SelectionFormatToolbar({ toolbar, onFormat, onCopy }) {
   if (!toolbar) return null;
