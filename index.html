@@ -568,17 +568,15 @@
 
 /* Маркер (подсветка) */
 .note-marker {
-  background: linear-gradient(
-    to top,
-    hsla(38, 78%, 66%, 0.42) 0%,
-    hsla(38, 78%, 66%, 0.42) 58%,
-    transparent 58%
-  );
-  padding: 0.05em 0.18em;
-  border-radius: 0.25em;
+  background-color: hsla(38, 78%, 66%, 0.42);
+  padding: 0.06em 0.24em;
+  border-radius: 0.26em;
   color: hsl(28, 18%, 14%);
   font-style: normal;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
+
 
 /* Плавающая панель форматирования */
 .format-toolbar {
@@ -2059,15 +2057,12 @@ function SelectionFormatToolbar({ toolbar, onFormat, onCopy }) {
     <div
       className="format-toolbar"
       style={{ top: `${toolbar.top}px`, left: `${toolbar.left}px` }}
-      onMouseDown={(e) => e.preventDefault()} // не сбрасываем выделение до клика
+      onMouseDown={(e) => e.preventDefault()}
       role="toolbar"
       aria-label="Форматирование выделенного текста"
     >
       <button type="button" onClick={() => onFormat('bold')} title="Жирный">
         <strong>Ж</strong>
-      </button>
-      <button type="button" onClick={() => onFormat('italic')} title="Курсив">
-        <em>К</em>
       </button>
       <button type="button" onClick={() => onFormat('underline')} title="Подчёркивание">
         <span className="underline">Ч</span>
@@ -2085,6 +2080,7 @@ function SelectionFormatToolbar({ toolbar, onFormat, onCopy }) {
     </div>
   );
 }
+
 
 
 
@@ -2153,21 +2149,13 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
 
       {day.note && (
         <div className="relative mt-6">
-          <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
             <span className="block h-px w-10 bg-[hsl(33,52%,40%)]" />
             <div className="flex items-center gap-2">
               {copied && <span className="text-xs text-[hsl(33,52%,40%)]">Скопировано</span>}
-              {savedHtml && (
-                <button
-                  type="button"
-                  onClick={() => onSaveNoteHtml?.(day.d, null)}
-                  className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
-                >
-                  Сбросить разметку
-                </button>
-              )}
             </div>
           </div>
+
 
           <div
             data-editable-note="true"
