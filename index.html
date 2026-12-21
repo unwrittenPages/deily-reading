@@ -510,6 +510,40 @@
       overflow: hidden;
     }
 
+   /* ===== Сворачиваемое описание дня (телефоны) ===== */
+.note-collapse {
+  overflow: hidden;
+}
+.note-collapse.is-clamped {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+}
+.note-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+  padding: 0.35rem 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: hsl(33, 52%, 40%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.note-toggle-dots {
+  font-size: 1.15em;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+.note-toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s ease;
+}
+.note-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
    .text-foreground {
     color: hsl(28deg 18.71% 30.06%) !important;
    }
@@ -678,6 +712,7 @@
   animation: swipe-arrow-nudge-right 0.75s ease-in-out infinite;
 }
 
+  
 
   </style>
 </head>
@@ -740,7 +775,7 @@
   </script>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo, useCallback } = React;
+    const { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } = React;
 
     // --- БАЗА КНИГ И ПЛАНА ---
     const BOOKS = {
@@ -2087,7 +2122,164 @@ function SelectionFormatToolbar({ toolbar, onFormat, onCopy }) {
   );
 }
 
+function CollapsibleNote({ children, resetKey, lines = 4.5 }) {
+  const boxRef = useRef(null);
+  const btnRef = useRef(null);
+  const animId = useRef(0);
+  const rafRef = useRef(0);
+  const openRef = useRef(false);
 
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  const [open, setOpen] = useState(false);
+  const [masked, setMasked] = useState(true);
+  const [canCollapse, setCanCollapse] = useState(false);
+  openRef.current = open;
+
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 639px)');
+    const on = () => setIsMobile(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+
+  // высота «4,5 строки» = верхний отступ + высота строки × 4,5
+  const getTarget = () => {
+    const first = boxRef.current && boxRef.current.firstElementChild;
+    if (!first) return 0;
+    const cs = getComputedStyle(first);
+    return Math.round((parseFloat(cs.marginTop) || 0) + (parseFloat(cs.lineHeight) || 27) * lines);
+  };
+
+  // замерить текст и выставить свёрнутую высоту (или оставить как есть, если текст короткий)
+  const apply = () => {
+    const box = boxRef.current;
+    if (!box || !box.firstElementChild) return;
+    box.style.transition = 'none';
+    box.style.height = '';
+    const target = getTarget();
+    const lh = parseFloat(getComputedStyle(box.firstElementChild).lineHeight) || 27;
+    const needs = isMobile && box.scrollHeight > target + lh * 0.75;
+    setCanCollapse(needs);
+    box.style.height = needs ? target + 'px' : '';
+  };
+
+  // новый день / смена режима экрана / изменение заметки: всё сбрасываем в «свёрнуто»
+  useLayoutEffect(() => {
+    animId.current++;
+    cancelAnimationFrame(rafRef.current);
+    setOpen(false);
+    setMasked(true);
+    apply();
+  }, [resetKey, isMobile]);
+
+  // пересчёт при смене ширины и после загрузки шрифтов
+  useEffect(() => {
+    let t;
+    let lastW = window.innerWidth;
+    const onResize = () => {
+      if (openRef.current || window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      clearTimeout(t);
+      t = setTimeout(apply, 120);
+    };
+    window.addEventListener('resize', onResize);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (!openRef.current) apply(); });
+    }
+    return () => { window.removeEventListener('resize', onResize); clearTimeout(t); };
+  }, [resetKey, isMobile]);
+
+  const toggle = () => {
+    const box = boxRef.current;
+    const btn = btnRef.current;
+    if (!box || !btn) return;
+
+    const id = ++animId.current;
+    cancelAnimationFrame(rafRef.current);
+
+    const DURATION = 420;
+    const EASE = 'cubic-bezier(0.22, 0.75, 0.25, 1)';
+    const from = box.getBoundingClientRect().height;
+
+    // общий запуск анимации высоты: from -> to
+    const run = (to, onDone) => {
+      box.style.transition = 'none';
+      box.style.height = from + 'px';
+      void box.offsetHeight; // фиксируем стартовую точку
+      box.style.transition = 'height ' + DURATION + 'ms ' + EASE;
+      box.style.height = to + 'px';
+      let done = false;
+      const end = () => {
+        if (done || id !== animId.current) return;
+        done = true;
+        box.removeEventListener('transitionend', onEnd);
+        onDone();
+      };
+      const onEnd = (e) => { if (e.target === box && e.propertyName === 'height') end(); };
+      box.addEventListener('transitionend', onEnd);
+      setTimeout(end, DURATION + 120);
+    };
+
+    if (!open) {
+      // РАЗВЕРНУТЬ: текст «вытекает» вниз, его начало на месте
+      const to = box.scrollHeight;
+      setOpen(true);
+      setMasked(false);
+      run(to, () => {
+        box.style.transition = '';
+        box.style.height = 'auto';
+      });
+    } else {
+      // СВЕРНУТЬ: нажатая кнопка остаётся на том же месте экрана
+      const to = getTarget();
+      const top0 = btn.getBoundingClientRect().top;
+      const root = document.documentElement;
+      const prevSB = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto'; // иначе «smooth» из CSS сломает компенсацию
+      setOpen(false);
+
+      const follow = () => {
+        if (id !== animId.current) return;
+        const d = btn.getBoundingClientRect().top - top0;
+        if (Math.abs(d) > 0.5) window.scrollBy(0, d);
+        rafRef.current = requestAnimationFrame(follow);
+      };
+      rafRef.current = requestAnimationFrame(follow);
+
+      run(to, () => {
+        cancelAnimationFrame(rafRef.current);
+        const d = btn.getBoundingClientRect().top - top0;
+        if (Math.abs(d) > 0.5) window.scrollBy(0, d);
+        root.style.scrollBehavior = prevSB;
+        box.style.transition = '';
+        setMasked(true);
+      });
+    }
+  };
+
+  return (
+    <div>
+      <div ref={boxRef} className={`note-collapse${canCollapse && masked ? ' is-clamped' : ''}`}>
+        {children}
+      </div>
+      {canCollapse && (
+        <button
+          ref={btnRef}
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          className="note-toggle"
+        >
+          {!open && <span className="note-toggle-dots" aria-hidden="true">…</span>}
+          <span>{open ? 'Скрыть' : 'Развернуть полностью'}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
 
 
 function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSaveNoteHtml }) {
@@ -2180,7 +2372,7 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
             </div>
           </div>
 
-
+          <CollapsibleNote resetKey={`${day.d}:${savedHtml ? savedHtml.length : 0}`}>
           <div
             data-editable-note="true"
             onMouseUp={updateToolbar}
@@ -2204,6 +2396,8 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
               </div>
             </div>
           )}
+
+                      </CollapsibleNote>
 
           <SelectionFormatToolbar toolbar={toolbar} onFormat={onFormat} onCopy={onCopy} />
         </div>
