@@ -2286,6 +2286,8 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
   const [openIdx, setOpenIdx] = useState(null);
   const [toolbar, setToolbar] = useState(null);
   const [copied, setCopied] = useState(false);
+  const readBtnRef = useRef(null);
+const [collapseTick, setCollapseTick] = useState(0);
   const subtopics = DAY_SUBTOPICS[String(day.d)] || [];
   const savedHtml = customNoteHtml?.[String(day.d)];
 
@@ -2372,7 +2374,11 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
             </div>
           </div>
 
-          <CollapsibleNote resetKey={`${day.d}:${savedHtml ? savedHtml.length : 0}`}>
+          <CollapsibleNote
+  resetKey={`${day.d}:${savedHtml ? savedHtml.length : 0}`}
+  collapseSignal={collapseTick}
+  anchorRef={readBtnRef}
+>
           <div
             data-editable-note="true"
             onMouseUp={updateToolbar}
@@ -2454,8 +2460,12 @@ function DayCard({ day, readings, read, onToggle, pending, customNoteHtml, onSav
       </ul>
 
       <button
-        type="button"
-        onClick={onToggle}
+  ref={readBtnRef}
+  type="button"
+  onClick={() => {
+    if (!read) setCollapseTick((n) => n + 1);
+    onToggle();
+  }}
         disabled={pending}
         className={`mt-7 inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full border text-sm font-medium transition-all duration-300 disabled:opacity-60 sm:w-auto sm:px-6 cursor-pointer ${
           read
