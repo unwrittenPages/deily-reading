@@ -2129,14 +2129,14 @@ function CollapsibleNote({ children, resetKey, lines = 4.5 }) {
   const rafRef = useRef(0);
   const openRef = useRef(false);
 
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 9999px)').matches);
   const [open, setOpen] = useState(false);
   const [masked, setMasked] = useState(true);
   const [canCollapse, setCanCollapse] = useState(false);
   openRef.current = open;
 
   useEffect(() => {
-    const m = window.matchMedia('(max-width: 639px)');
+    const m = window.matchMedia('(max-width: 99999px)');
     const on = () => setIsMobile(m.matches);
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
